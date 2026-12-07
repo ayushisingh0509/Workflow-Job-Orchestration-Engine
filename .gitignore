@@ -1,0 +1,17 @@
+# Maven
+target/
+**/target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Local environment and runtime data
+.env
+*.log
+*.pid
+
+# OS
+.DS_Store
+Thumbs.db

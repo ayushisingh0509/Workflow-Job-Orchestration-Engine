@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: workflow-control-plane
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  kafka:
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      group-id: ${workflow.topics.control-plane-consumer-group:workflow-control-plane}
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+    listener:
+      ack-mode: record
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+workflow:
+  role: control-plane
+  metrics:
+    refresh-interval-ms: ${WORKFLOW_METRICS_REFRESH_INTERVAL_MS:5000}
+  messaging:
+    task-topic: ${WORKFLOW_TASK_TOPIC:workflow.tasks}
+    consumer-group: ${WORKFLOW_CONSUMER_GROUP:workflow-workers}
+  topics:
+    task-requests: ${WORKFLOW_TASK_REQUEST_TOPIC:task-execution-requests}
+    task-results: ${WORKFLOW_TASK_RESULT_TOPIC:task-execution-results}
+    workflow-lifecycle: ${WORKFLOW_LIFECYCLE_TOPIC:workflow-lifecycle-events}
+    worker-consumer-group: ${WORKFLOW_WORKER_CONSUMER_GROUP:workflow-workers}
+    control-plane-consumer-group: ${WORKFLOW_CONTROL_CONSUMER_GROUP:workflow-control-plane}
+    task-consumer-enabled: ${WORKFLOW_TASK_CONSUMER_ENABLED:false}
+    result-consumer-enabled: ${WORKFLOW_RESULT_CONSUMER_ENABLED:true}
+  coordination:
+    redis-key-prefix: ${WORKFLOW_REDIS_KEY_PREFIX:workflow:}
+  worker:
+    max-concurrency: ${WORKFLOW_WORKER_MAX_CONCURRENCY:4}
+    lease-duration-ms: ${WORKFLOW_WORKER_LEASE_DURATION_MS:30000}
+    lease-heartbeat-interval-ms: ${WORKFLOW_WORKER_LEASE_HEARTBEAT_MS:5000}
+    heartbeat-timeout-ms: ${WORKFLOW_WORKER_HEARTBEAT_TIMEOUT_MS:15000}
+    health-monitor-enabled: ${WORKFLOW_WORKER_HEALTH_MONITOR_ENABLED:true}
+    health-monitor-poll-interval-ms: ${WORKFLOW_WORKER_HEALTH_MONITOR_POLL_MS:5000}
+    health-monitor-lock-lease-ms: ${WORKFLOW_WORKER_HEALTH_LOCK_LEASE_MS:30000}
+    lease-recovery-enabled: ${WORKFLOW_WORKER_LEASE_RECOVERY_ENABLED:true}
+    lease-recovery-poll-interval-ms: ${WORKFLOW_WORKER_LEASE_RECOVERY_POLL_MS:1000}
+  retry:
+    max-attempts: ${WORKFLOW_RETRY_MAX_ATTEMPTS:5}
+    initial-delay-ms: ${WORKFLOW_RETRY_INITIAL_DELAY_MS:1000}
+    backoff-multiplier: ${WORKFLOW_RETRY_BACKOFF_MULTIPLIER:2.0}
+    max-delay-ms: ${WORKFLOW_RETRY_MAX_DELAY_MS:300000}
+  scheduler:
+    enabled: ${WORKFLOW_SCHEDULER_ENABLED:true}
+    poll-interval-ms: ${WORKFLOW_SCHEDULER_POLL_INTERVAL_MS:1000}
+    max-concurrent-tasks: ${WORKFLOW_SCHEDULER_MAX_CONCURRENCY:100}
+  outbox:
+    enabled: ${WORKFLOW_OUTBOX_ENABLED:true}
+    poll-interval-ms: ${WORKFLOW_OUTBOX_POLL_INTERVAL_MS:500}
+    batch-size: ${WORKFLOW_OUTBOX_BATCH_SIZE:50}
+    max-attempts: ${WORKFLOW_OUTBOX_MAX_ATTEMPTS:5}
+    lease-ms: ${WORKFLOW_OUTBOX_LEASE_MS:30000}
+
+logging:
+  structured:
+    format:
+      console: ecs

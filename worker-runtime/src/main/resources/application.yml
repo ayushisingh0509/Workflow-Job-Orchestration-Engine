@@ -1,0 +1,72 @@
+spring:
+  application:
+    name: workflow-worker-runtime
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:29092}
+    consumer:
+      group-id: ${WORKFLOW_WORKER_CONSUMER_GROUP:workflow-workers}
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    listener:
+      ack-mode: record
+
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+  info:
+    env:
+      enabled: true
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+workflow:
+  role: worker-runtime
+  messaging:
+    task-topic: ${WORKFLOW_TASK_TOPIC:workflow.tasks}
+    consumer-group: ${WORKFLOW_CONSUMER_GROUP:workflow-workers}
+  topics:
+    task-requests: ${WORKFLOW_TASK_REQUEST_TOPIC:task-execution-requests}
+    task-results: ${WORKFLOW_TASK_RESULT_TOPIC:task-execution-results}
+    workflow-lifecycle: ${WORKFLOW_LIFECYCLE_TOPIC:workflow-lifecycle-events}
+    worker-consumer-group: ${WORKFLOW_WORKER_CONSUMER_GROUP:workflow-workers}
+    control-plane-consumer-group: ${WORKFLOW_CONTROL_CONSUMER_GROUP:workflow-control-plane}
+    task-consumer-enabled: ${WORKFLOW_TASK_CONSUMER_ENABLED:true}
+    result-consumer-enabled: false
+  coordination:
+    redis-key-prefix: ${WORKFLOW_REDIS_KEY_PREFIX:workflow:}
+  worker:
+    identifier: ${WORKER_ID:${random.uuid}}
+    max-concurrency: ${WORKFLOW_WORKER_MAX_CONCURRENCY:4}
+    heartbeat-interval-ms: ${WORKER_HEARTBEAT_INTERVAL_MS:5000}
+    registry-ttl-ms: ${WORKER_REGISTRY_TTL_MS:20000}
+    lease-duration-ms: ${WORKER_TASK_LEASE_DURATION_MS:30000}
+    lease-heartbeat-interval-ms: ${WORKER_TASK_LEASE_HEARTBEAT_MS:5000}
+    graceful-shutdown-ms: ${WORKER_GRACEFUL_SHUTDOWN_MS:30000}
+    control-plane-url: ${CONTROL_PLANE_URL:http://localhost:8080}
+
+logging:
+  structured:
+    format:
+      console: ecs
